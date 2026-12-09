@@ -243,3 +243,11 @@ button.add{margin-top:2px}
 .kpi a{color:var(--brand,#3f6b34);font-weight:600}
 .tax-form select{max-width:100%}
 @media (max-width:640px){.tax-big{grid-template-columns:1fr 1fr}.tax-big .kpi .v{font-size:19px}.plain-summary .plain-sentence{font-size:16px}}
+.grab-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:10px 0}
+.grab-fields label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.grab-fields input{font-size:16px;font-variant-numeric:tabular-nums;text-align:right}
+#grabImgCheck .ok,#grabImgCheck .warn{margin:6px 0}
+/* Nhúng trong app Order */
+.embed .top-actions{display:none}
+.embed .top{padding-top:8px;padding-bottom:8px}
+.embed .brand b,.embed .brand>.muted{display:none}.embed .top{min-height:0}

@@ -3,7 +3,7 @@
 // mơ hồ ("1 ít", "đầy ly", "2 muỗng"...). Ghi vào kho chỉ qua RPC sau khi người dùng xác nhận.
 // Ticket 7: "muỗng", "vợt" và cách ghi phỏng chừng ("1 lớp", "rắc lên") quy về dụng cụ quầy.
 
-import { measureSize } from './inventory.js?v=tax-20261209';
+import { measureSize } from './inventory.js?v=grab-anh-20261209';
 
 // Khóa so khớp: chữ thường, bỏ dấu, đ -> d, chỉ giữ chữ số và khoảng trắng.
 export function normKey(s) {

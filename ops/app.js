@@ -1,15 +1,16 @@
-import { mountReceiptAssistant } from './receipt-assistant.js?v=tax-20261209';
-import { SUPABASE_URL, SUPABASE_KEY, ADMIN_SESSION_KEY } from './config.js?v=tax-20261209';
-import { SupabaseClient, SupabaseOrderReader, readSupabaseOrders, readExpenses, readSettings } from './lib/supabase-order-source.js?v=tax-20261209';
-import { buildOwnerDashboard, monthRange, rangeToIso, rankMenuItems } from './lib/owner-dashboard.js?v=tax-20261209';
-import { SupabaseSettlementStore, ordersForReconcile, previewGrabFile } from './lib/settlement-store.js?v=tax-20261209';
-import { buildReconcileReport } from './lib/reconcile-report.js?v=tax-20261209';
-import { SupabaseShiftStore, shiftPreview, applyStartDate, parseVndInput, MOVE_KIND } from './lib/shift-store.js?v=tax-20261209';
-import { initAssistant, refreshAssistant } from './assistant.js?v=tax-20261209';
-import { TAX_RULES, estimateTax, compareMethods, projectYear, yearProgress } from './lib/tax.js?v=tax-20261209';
-import { readSpendingEntries, summarizeSpending, spendingMethodLabel } from './lib/spending.js?v=tax-20261209';
-import { mountFinanceAgent } from './finance-agent.js?v=tax-20261209';
-import { SupabaseInventoryStore, PURCHASE_UNITS, MEASURES, measureSize, MOVE_LABEL, parseQtyInput, recipeAt, recipeCost, menuCostTable, stockStatus, cogsSummary, missingRecipes } from './lib/inventory.js?v=tax-20261209';
+import { mountReceiptAssistant } from './receipt-assistant.js?v=grab-anh-20261209';
+import { SUPABASE_URL, SUPABASE_KEY, ADMIN_SESSION_KEY } from './config.js?v=grab-anh-20261209';
+import { SupabaseClient, SupabaseOrderReader, readSupabaseOrders, readExpenses, readSettings } from './lib/supabase-order-source.js?v=grab-anh-20261209';
+import { buildOwnerDashboard, monthRange, rangeToIso, rankMenuItems } from './lib/owner-dashboard.js?v=grab-anh-20261209';
+import { SupabaseSettlementStore, ordersForReconcile, previewGrabFile } from './lib/settlement-store.js?v=grab-anh-20261209';
+import { parseGrabStatementText, completeStatement, statementToCsv } from './lib/grab-statement.js?v=grab-anh-20261209';
+import { buildReconcileReport } from './lib/reconcile-report.js?v=grab-anh-20261209';
+import { SupabaseShiftStore, shiftPreview, applyStartDate, parseVndInput, MOVE_KIND } from './lib/shift-store.js?v=grab-anh-20261209';
+import { initAssistant, refreshAssistant } from './assistant.js?v=grab-anh-20261209';
+import { TAX_RULES, estimateTax, compareMethods, projectYear, yearProgress } from './lib/tax.js?v=grab-anh-20261209';
+import { readSpendingEntries, summarizeSpending, spendingMethodLabel } from './lib/spending.js?v=grab-anh-20261209';
+import { mountFinanceAgent } from './finance-agent.js?v=grab-anh-20261209';
+import { SupabaseInventoryStore, PURCHASE_UNITS, MEASURES, measureSize, MOVE_LABEL, parseQtyInput, recipeAt, recipeCost, menuCostTable, stockStatus, cogsSummary, missingRecipes } from './lib/inventory.js?v=grab-anh-20261209';
 
 const OWN_KEY = 'the-khe-ops-session';
 const $ = (id) => document.getElementById(id);
@@ -35,6 +36,7 @@ const inventory = new SupabaseInventoryStore(client);
 let inv = null;
 let shiftState = { startDate: null, open: null, moves: [], recent: [] };
 let quick = 'month';
+let currentGrabFeeRate = 0;
 
 // Phiên: ưu tiên phiên riêng của màn này; nếu chưa có thì mượn access token còn hạn của
 // admin cùng tên miền. KHÔNG dùng refresh token của admin (làm xoay vòng sẽ đăng xuất admin).
@@ -143,6 +145,8 @@ const badge = (view, text) => { $(`nb-${view}`).textContent = text ? String(text
 showView(false);
 
 async function load() {
+  const fresh = findSession();
+  if (fresh && fresh !== client.accessToken) client.useSession(fresh);
   const range = currentRange();
   // Đọc cả kỳ so sánh (tối đa 31 ngày trước) trong một lượt.
   const span = { from: addDays(range.from, -31), to: range.to };
@@ -154,17 +158,26 @@ async function load() {
       readExpenses(client, { fromDate: span.from, toDate: span.to }),
     ]);
     if (src.status !== 'ok' && /đăng nhập/i.test(src.error)) return showLogin(src.error);
+    // Tháng đã tải báo cáo Grab: dùng tỷ lệ phí thật (phí / doanh thu Grab báo) thay cho tỷ lệ cài đặt.
+    let grabFeeRate = Number(settings?.grab_fee_rate ?? 0), grabActual = false;
+    if (quick === 'month') {
+      const st = await client.select('ops_settlement_lines', `select=platform_fee,tax_withheld,amount_paid,platform_funded_support&line_type=eq.period_total&period=eq.${range.from.slice(0, 7)}`).catch(() => []);
+      const fee = st.reduce((a, l) => a + l.platform_fee, 0), gross = st.reduce((a, l) => a + l.platform_fee + l.tax_withheld + l.amount_paid - l.platform_funded_support, 0);
+      if (gross > 0) { grabFeeRate = (fee / gross) * 100; grabActual = true; }
+    }
     const d = buildOwnerDashboard({
       orders: src.orders, expenses, range, now: new Date().toISOString(), syncedAt: src.syncedAt,
-      grabFeeRate: Number(settings?.grab_fee_rate ?? 0), sourceStatus: src.status, sourceError: src.error,
+      grabFeeRate, sourceStatus: src.status, sourceError: src.error,
     });
+    if (grabActual) d.warnings = d.warnings.filter((w) => !w.startsWith('Phí Grab là ước tính'));
     render(d, settings);
     $('status').textContent = '';
     await loadShift();
     loadInventory();
     loadLedger();
     loadSpending();
-    loadTax(Number(settings?.grab_fee_rate ?? 0));
+    currentGrabFeeRate = Number(settings?.grab_fee_rate ?? 0);
+    loadTax(currentGrabFeeRate);
   } catch (err) {
     if (/đăng nhập/i.test(err.message)) return showLogin(err.message);
     $('status').textContent = `Không đọc được số: ${err.message}. Bấm Tải lại để thử lại.`;
@@ -544,6 +557,75 @@ $('grabPreview').addEventListener('click', (e) => {
     ledgerAction(async () => { const r = await store.importFile(file); msg = IMPORT_MSG[r.status]?.(r) ?? r.status; }, '')
       .then(() => { if (msg) $('grabPreview').innerHTML = `<div class="ok">${esc(msg)}</div>`; });
   }
+});
+
+// ===== Báo cáo Grab hằng tháng dạng ảnh: OCR trên máy -> dòng tổng kỳ trong sổ đối soát =====
+const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
+const GRAB_FIELDS = ['revenue', 'fee', 'ads', 'vat', 'pit', 'income'];
+const grabForm = $('grabImgForm');
+const fmtNum = (n) => (n == null ? '' : new Intl.NumberFormat('vi-VN').format(n));
+const readNum = (v) => { const d = String(v || '').replace(/[^\d]/g, ''); return d ? Number(d) : null; };
+$('grabImgMonth').value = (() => { const t = today(); const m = Number(t.slice(5, 7)); return m === 1 ? `${Number(t.slice(0, 4)) - 1}-12` : `${t.slice(0, 4)}-${String(m - 1).padStart(2, '0')}`; })();
+let grabAppRevenue = null;
+
+async function appGrabRevenue(p) {
+  const r = monthRange(p);
+  const src = await readSupabaseOrders(new SupabaseOrderReader(client, rangeToIso(r)));
+  return src.orders.filter((o) => o.status === 'completed' && o.channel === 'grab' && o.businessDate >= r.from && o.businessDate < r.to).reduce((s, o) => s + o.netRevenue, 0);
+}
+
+function grabValues() { return completeStatement(Object.fromEntries(GRAB_FIELDS.map((k) => [k, readNum(grabForm.elements[k].value)]))); }
+function renderGrabCheck() {
+  const v = grabValues(), c = v.check, notes = [];
+  if (c.missing.length) notes.push(`<div class="warn">Còn thiếu số, chị điền nốt giúp em.</div>`);
+  else if (c.ok) notes.push(`<div class="ok">Các số khớp nhau: ${vnd(v.revenue)} - khấu trừ - thuế - quảng cáo = ${vnd(v.income)}.</div>`);
+  else notes.push(`<div class="warn bad">Các số chưa khớp: tính ra ${vnd(c.expected)}, ảnh ghi ${vnd(v.income)} (lệch ${vnd(Math.abs(c.diff))}). Chị so lại với ảnh.</div>`);
+  if (grabAppRevenue != null && v.revenue != null) {
+    const d = v.revenue - grabAppRevenue;
+    notes.push(d === 0 ? `<div class="ok">Doanh thu Grab khớp với đơn Grab trong app Order.</div>`
+      : `<div class="warn">Đơn Grab trong app Order tháng này là ${vnd(grabAppRevenue)}, Grab báo ${vnd(v.revenue)} (${d > 0 ? 'Grab cao hơn' : 'app cao hơn'} ${vnd(Math.abs(d))}). Có thể do đơn quên nhập hoặc giá Grab trong app khác thực tế. Vẫn lưu được.</div>`);
+  }
+  $('grabImgCheck').innerHTML = notes.join('');
+  grabForm.querySelector('[type=submit]').disabled = !c.ok;
+}
+grabForm.addEventListener('input', renderGrabCheck);
+grabForm.addEventListener('focusout', (e) => { if (e.target.name) e.target.value = fmtNum(readNum(e.target.value)); });
+$('grabImgCancel').addEventListener('click', () => { grabForm.hidden = true; $('grabImgStatus').textContent = ''; });
+$('grabImgMonth').addEventListener('change', async () => { if (!grabForm.hidden) { grabAppRevenue = await appGrabRevenue($('grabImgMonth').value).catch(() => null); renderGrabCheck(); } });
+
+$('grabImg').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const p = $('grabImgMonth').value;
+  $('grabImgStatus').textContent = 'Đang đọc ảnh (lần đầu mất khoảng 10-20 giây để tải bộ đọc chữ)...';
+  grabForm.hidden = true;
+  let found = {};
+  try {
+    const [{ default: Tesseract }, appRev] = await Promise.all([import(TESSERACT), appGrabRevenue(p).catch(() => null)]);
+    grabAppRevenue = appRev;
+    const { data } = await Tesseract.recognize(f, 'vie');
+    found = parseGrabStatementText(data.text);
+    $('grabImgStatus').textContent = found.check.ok ? 'Đã đọc xong. Chị xem lại số rồi bấm Lưu.' : 'Đã đọc ảnh nhưng chưa chắc hết các số, chị xem lại và sửa cho đúng ảnh.';
+  } catch (err) {
+    $('grabImgStatus').textContent = `Không đọc được ảnh (${err.message}). Chị gõ số theo ảnh vào ô dưới cũng được.`;
+  }
+  for (const k of GRAB_FIELDS) grabForm.elements[k].value = fmtNum(found[k] ?? null);
+  grabForm.hidden = false;
+  renderGrabCheck();
+});
+
+grabForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const p = $('grabImgMonth').value;
+  let text;
+  try { text = statementToCsv(grabValues(), p); } catch (err) { $('grabImgStatus').textContent = err.message; return; }
+  grabForm.querySelector('[type=submit]').disabled = true;
+  let msg = '';
+  ledgerAction(async () => { const r = await store.importFile({ fileName: `anh-grab-${p}`, text }); msg = IMPORT_MSG[r.status]?.(r) ?? r.status; }, '')
+    .then(() => {
+      if (msg) { $('grabImgStatus').textContent = `Tháng ${p}: ${msg} Thuế Grab nộp thay đã tính vào mục Thuế.`; grabForm.hidden = true; }
+      loadTax(currentGrabFeeRate);
+    });
 });
 
 $('revisions').addEventListener('click', (e) => {
@@ -998,6 +1080,11 @@ function start() {
 
 const financeAgent = mountFinanceAgent({ client, getRange: currentRange, afterWrite: load });
 $('openFinanceAgent').addEventListener('click', () => financeAgent.open());
+
+// Mở bên trong app Order (tab Tài chính): bỏ nút về admin/đăng xuất, dùng phiên của app Order.
+if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+// Phiên app Order được làm mới trong localStorage: cập nhật ngay để không bị đòi đăng nhập lại.
+window.addEventListener('storage', (e) => { if (e.key === ADMIN_SESSION_KEY) { const t = findSession(); if (t) { client.useSession(t); if (!$('login').hidden) start(); } } });
 
 fillMonths();
 $('month').value = today().slice(0, 7);

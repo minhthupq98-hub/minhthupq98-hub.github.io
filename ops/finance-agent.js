@@ -1,7 +1,7 @@
-import { SUPABASE_URL, SUPABASE_KEY, ADMIN_SESSION_KEY } from './config.js?v=tax-20261209';
-import { SupabaseClient } from './lib/supabase-order-source.js?v=tax-20261209';
-import { monthRange } from './lib/owner-dashboard.js?v=tax-20261209';
-import { mountReceiptAssistant } from './receipt-assistant.js?v=tax-20261209';
+import { SUPABASE_URL, SUPABASE_KEY, ADMIN_SESSION_KEY } from './config.js?v=grab-anh-20261209';
+import { SupabaseClient } from './lib/supabase-order-source.js?v=grab-anh-20261209';
+import { monthRange } from './lib/owner-dashboard.js?v=grab-anh-20261209';
+import { mountReceiptAssistant } from './receipt-assistant.js?v=grab-anh-20261209';
 
 const today = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 const vnd = (v) => `${new Intl.NumberFormat('vi-VN').format(v)}đ`;

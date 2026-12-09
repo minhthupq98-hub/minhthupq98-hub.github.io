@@ -1,7 +1,7 @@
 // Một chứng từ, nhiều nhóm chi; tiền mua hàng tồn là dòng tiền, chưa là chi phí
 // tính lãi. Hàm thuần dùng chung cho Nhập kho và tệp đính kèm trong trợ lý AI.
-import { UNITS, PURCHASE_UNITS } from './inventory.js?v=tax-20261209';
-import { normKey, matchIngredient } from './import-draft.js?v=tax-20261209';
+import { UNITS, PURCHASE_UNITS } from './inventory.js?v=grab-anh-20261209';
+import { normKey, matchIngredient } from './import-draft.js?v=grab-anh-20261209';
 
 export const RECEIPT_CATEGORIES = ['Nguyên liệu', 'Bao bì', 'Vật tư', 'Vệ sinh', 'Điện nước', 'Mặt bằng', 'Lương', 'Marketing', 'Vận hành', 'Khác'];
 export const BUY_UNITS = [...new Set([...UNITS, 'kg', 'l'])];

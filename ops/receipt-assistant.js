@@ -1,7 +1,7 @@
-import { spendingMethodLabel } from './lib/spending.js?v=tax-20261209';
-import { UNITS } from './lib/inventory.js?v=tax-20261209';
-import { parseVndInput } from './lib/shift-store.js?v=tax-20261209';
-import { BUY_UNITS, RECEIPT_CATEGORIES, emptyReceiptLine, makeReceiptDraft, receiptQuantity, receiptTotals, receiptPayload, savedReceiptDraft } from './lib/receipt-draft.js?v=tax-20261209';
+import { spendingMethodLabel } from './lib/spending.js?v=grab-anh-20261209';
+import { UNITS } from './lib/inventory.js?v=grab-anh-20261209';
+import { parseVndInput } from './lib/shift-store.js?v=grab-anh-20261209';
+import { BUY_UNITS, RECEIPT_CATEGORIES, emptyReceiptLine, makeReceiptDraft, receiptQuantity, receiptTotals, receiptPayload, savedReceiptDraft } from './lib/receipt-draft.js?v=grab-anh-20261209';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const vnd = (n) => `${new Intl.NumberFormat('vi-VN').format(n || 0)}đ`;

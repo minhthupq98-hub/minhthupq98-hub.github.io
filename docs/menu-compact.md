@@ -8,3 +8,7 @@
 - Điện thoại: mỗi món là thẻ 3 cột (nhóm, giá quán, giá Grab / cost, lãi, biên).
 
 Quay lại: bỏ hai khối `menuStylesheet`, `menuCompact` trong `index.html`.
+
+# Tab Tài chính (09/12/2026)
+
+`assets/finance-tab-v1.js` + `.css`: thêm nút "₫ Tài chính" vào thanh menu app Order, mở `/ops/?embed=1` trong lớp phủ dưới thanh trên cùng. Bấm tab khác thì đóng. Quay lại: bỏ khối `finStylesheet`, `finTab` trong `index.html`.

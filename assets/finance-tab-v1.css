@@ -1,0 +1,7 @@
+.tk-fin-overlay{position:fixed;left:0;right:0;bottom:0;z-index:7;background:#f6eee3}
+.tk-fin-overlay[hidden]{display:none}
+.tk-fin-overlay iframe{display:block;width:100%;height:100%;border:0}
+.tk-fin-open body{overflow:hidden}
+.tk-fin-open .main-nav button.active:not(.tk-fin-tab){background:transparent;box-shadow:none;color:var(--muted,#72796c)}
+.tk-fin-open #tkFinanceLauncher{display:none!important}
+.main-nav .tk-fin-tab{white-space:nowrap}

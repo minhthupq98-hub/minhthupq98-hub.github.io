@@ -50,6 +50,14 @@
           menuCompact.defer = true;
           menuCompact.src = "/assets/menu-compact-v1.js?v=menu-compact-20261209";
           document.head.appendChild(menuCompact);
+          var finStylesheet = document.createElement("link");
+          finStylesheet.rel = "stylesheet";
+          finStylesheet.href = "/assets/finance-tab-v1.css?v=finance-tab-20261209";
+          document.head.appendChild(finStylesheet);
+          var finTab = document.createElement("script");
+          finTab.defer = true;
+          finTab.src = "/assets/finance-tab-v1.js?v=finance-tab-20261209";
+          document.head.appendChild(finTab);
           var staffApp = document.createElement("script");
           staffApp.type = "module";
           staffApp.crossOrigin = "anonymous";

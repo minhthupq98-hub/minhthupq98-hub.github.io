@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>THE KHE · Màn chủ quán</title>
-<link rel="stylesheet" href="./style.css?v=tax-20261209">
+<link rel="stylesheet" href="./style.css?v=grab-anh-20261209">
 <link rel="stylesheet" href="./cozy.css?v=cozy-20261120">
 <meta name="theme-color" content="#f6eee3">
 </head>
@@ -263,6 +263,27 @@
 
     <section class="view" data-view="doi-soat" aria-labelledby="h-doi-soat" hidden>
     <h1 id="h-doi-soat" class="vtitle" tabindex="-1">Đối soát Grab</h1>
+    <section class="card" id="grabMonthly">
+      <h2>Báo cáo Grab hằng tháng <span class="pill">tải ảnh</span></h2>
+      <p class="muted small">Mở GrabMerchant, vào Thu nhập, chọn tháng, chụp màn hình phần "Tóm tắt" rồi tải lên đây. App tự đọc số, chị xem lại rồi bấm Lưu. Ảnh chỉ đọc trên máy này, không gửi đi đâu.</p>
+      <div class="tax-form">
+        <label for="grabImgMonth">Tháng của báo cáo<input id="grabImgMonth" type="month"></label>
+        <label class="drop slim"><span><b>Chọn ảnh báo cáo Grab</b><span class="muted small">Ảnh chụp màn hình JPG/PNG</span></span><input id="grabImg" type="file" accept="image/*" class="sr"></label>
+      </div>
+      <p id="grabImgStatus" class="small" role="status" aria-live="polite"></p>
+      <form id="grabImgForm" hidden>
+        <div class="grab-fields">
+          <label>Doanh thu ròng<input name="revenue" inputmode="numeric"></label>
+          <label>Khấu trừ (hoa hồng, phí)<input name="fee" inputmode="numeric"></label>
+          <label>Phí quảng cáo<input name="ads" inputmode="numeric"></label>
+          <label>Thuế GTGT Grab nộp thay<input name="vat" inputmode="numeric"></label>
+          <label>Thuế TNCN Grab nộp thay<input name="pit" inputmode="numeric"></label>
+          <label>Thu nhập (tiền Grab trả quán)<input name="income" inputmode="numeric"></label>
+        </div>
+        <div id="grabImgCheck"></div>
+        <div class="row"><button type="submit">Lưu vào sổ</button><button type="button" id="grabImgCancel" class="ghost">Hủy</button></div>
+      </form>
+    </section>
     <section class="card" id="ledger">
       <h2>Đối soát Grab và chốt kỳ <span id="ledgerPeriod" class="pill"></span></h2>
       <p class="muted small">Theo tháng đang chọn. Nhập file CSV đối soát Grab, xem trước rồi mới ghi vào sổ. Nhập lại cùng file hoặc cùng mã dòng không tạo dòng mới.</p>
@@ -284,7 +305,7 @@
   </section>
   <p id="status" class="muted center" role="status"></p>
 </main>
-<script type="module" src="./app.js?v=tax-20261209"></script>
+<script type="module" src="./app.js?v=grab-anh-20261209"></script>
 <script defer src="./cozy.js?v=cozy-20261120"></script>
 </body>
 </html>
