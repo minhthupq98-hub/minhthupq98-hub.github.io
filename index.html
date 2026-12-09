@@ -42,6 +42,14 @@
           cozyMotion.defer = true;
           cozyMotion.src = "/assets/cozy-motion.js?v=cozy-20261120";
           document.head.appendChild(cozyMotion);
+          var menuStylesheet = document.createElement("link");
+          menuStylesheet.rel = "stylesheet";
+          menuStylesheet.href = "/assets/menu-compact-v1.css?v=menu-compact-20261209";
+          document.head.appendChild(menuStylesheet);
+          var menuCompact = document.createElement("script");
+          menuCompact.defer = true;
+          menuCompact.src = "/assets/menu-compact-v1.js?v=menu-compact-20261209";
+          document.head.appendChild(menuCompact);
           var staffApp = document.createElement("script");
           staffApp.type = "module";
           staffApp.crossOrigin = "anonymous";

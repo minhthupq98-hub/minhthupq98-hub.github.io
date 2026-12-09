@@ -1,0 +1,51 @@
+/* Trang Món & cost gọn hơn (menu-compact-v1.js) */
+.tk-compact .online-settings-card.tk-collapsed > :not(.online-settings-head){display:none}
+.tk-compact .online-settings-card.tk-collapsed{padding-top:14px;padding-bottom:14px}
+.tk-compact .online-settings-card.tk-collapsed .online-settings-head > div:first-child > span{display:none}
+.tk-compact .online-settings-head > div:first-child{cursor:pointer}
+.tk-compact .online-settings-head > div:first-child h3::after{content:" ▾";font-size:.8em;color:#6d7a5f}
+.tk-compact .online-settings-card.tk-collapsed .online-settings-head > div:first-child h3::after{content:" ▸  bấm để mở";font-size:13px;font-weight:600}
+.tk-menu-bar{max-width:1380px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:5;background:var(--paper,#fffdf8);border:1px solid var(--line,#ebe8dd);border-radius:16px;padding:10px 12px;box-shadow:0 3px 12px #38402d14}
+.tk-menu-search{display:flex;align-items:center;gap:6px;flex:1 1 220px;background:#f3f0e7;border-radius:12px;padding:0 10px}
+.tk-menu-search input{border:0;background:transparent;outline:0;padding:10px 0;font-size:15px;width:100%}
+.tk-menu-chips{display:flex;gap:6px;overflow-x:auto;flex:1 1 100%;order:3;padding-bottom:2px;scrollbar-width:thin}
+.tk-menu-chips button{white-space:nowrap;border:1px solid #dcd8cb;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:#3f4a36}
+.tk-menu-chips button small{opacity:.6;margin-left:2px}
+.tk-menu-chips button[aria-pressed=true]{background:#3f6b34;border-color:#3f6b34;color:#fff}
+.tk-menu-off{font-size:13px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.tk-menu-count{font-size:13px;color:#6d7366;white-space:nowrap}
+/* Hàng thấp hơn */
+.tk-compact .products-table th,.tk-compact .products-table td{padding:6px 10px;vertical-align:middle}
+.tk-compact .products-table thead th{position:sticky;top:0;z-index:2}
+.tk-compact .products-table td:first-child{min-width:190px}
+.tk-compact .product-image-upload{width:36px;height:36px;border-radius:9px}
+.tk-compact .product-image-upload em{font-size:0;padding:0;height:4px}
+.tk-compact .product-image-upload:hover em{font-size:7px;height:auto;padding:2px 1px}
+.tk-compact .product-description-input{width:170px;height:28px;min-height:28px;padding:6px 8px;resize:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transition:height .15s}
+.tk-compact .product-description-input:focus{white-space:normal;overflow:auto}
+.tk-compact .product-description-input:focus{height:90px}
+.tk-compact .products-table-card{max-height:calc(100vh - 150px)}
+.tk-compact .products-table tr[hidden]{display:none}
+.tk-compact .product-visibility{padding:6px 8px}
+.tk-compact .products-table td:first-child{gap:8px}
+/* Cột "Áp dụng cho nhóm món" chỉ cần khi xem topping/extra */
+.tk-compact:not(.tk-show-apply) .product-manager-table th:nth-child(4),.tk-compact:not(.tk-show-apply) .product-manager-table td:nth-child(4){display:none}
+.tk-compact .products-table{min-width:0}
+/* Điện thoại: mỗi món là thẻ gọn 3 cột thay vì 10 dòng dọc */
+@media (max-width:820px){
+  .tk-compact .tk-menu-bar{top:58px}
+  .tk-compact .products-table-card{max-height:none}
+  .tk-compact .product-manager-table tbody tr{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;padding:10px!important;margin-bottom:10px!important}
+  .tk-compact .product-manager-table tbody tr[hidden]{display:none!important}
+  .tk-compact .product-manager-table tbody td,.tk-compact .product-manager-table tbody td:first-child{padding:0!important;border:0!important}
+  .tk-compact .product-manager-table tbody td::before{font-size:11px!important;margin-bottom:3px!important;font-weight:600!important;color:#7a8172!important}
+  .tk-compact .product-manager-table tbody td:nth-child(1),.tk-compact .product-manager-table tbody td:nth-child(2){grid-column:1/-1}
+  .tk-compact .product-manager-table tbody td:nth-child(1)::before,.tk-compact .product-manager-table tbody td:nth-child(2)::before{display:none!important}
+  .tk-compact .product-manager-table .product-name-input{min-height:36px!important;font-weight:700}
+  .tk-compact .product-manager-table .product-description-input{width:100%!important;min-height:32px!important;height:32px;font-size:13px}
+  .tk-compact .product-manager-table .product-description-input:focus{height:80px}
+  .tk-compact .product-manager-table tbody td:nth-child(10){grid-column:1/-1}
+  .tk-compact .product-manager-table tbody td input[type=number],.tk-compact .product-manager-table tbody td select{width:100%;min-width:0;box-sizing:border-box}
+  .tk-compact .product-manager-table .product-visibility{width:100%}
+}
+@media (max-width:820px){.tk-compact .product-manager-table tbody td:nth-child(10)::before{display:none!important}.tk-compact .product-manager-table .product-visibility{padding:8px!important}}
