@@ -1,14 +1,15 @@
-import { mountReceiptAssistant } from './receipt-assistant.js?v=ranking-payment-20261119';
-import { SUPABASE_URL, SUPABASE_KEY, ADMIN_SESSION_KEY } from './config.js?v=ranking-payment-20261119';
-import { SupabaseClient, SupabaseOrderReader, readSupabaseOrders, readExpenses, readSettings } from './lib/supabase-order-source.js?v=ranking-payment-20261119';
-import { buildOwnerDashboard, monthRange, rangeToIso, rankMenuItems } from './lib/owner-dashboard.js?v=ranking-payment-20261119';
-import { SupabaseSettlementStore, ordersForReconcile, previewGrabFile } from './lib/settlement-store.js?v=ranking-payment-20261119';
-import { buildReconcileReport } from './lib/reconcile-report.js?v=ranking-payment-20261119';
-import { SupabaseShiftStore, shiftPreview, applyStartDate, parseVndInput, MOVE_KIND } from './lib/shift-store.js?v=ranking-payment-20261119';
-import { initAssistant, refreshAssistant } from './assistant.js?v=ranking-payment-20261119';
-import { readSpendingEntries, summarizeSpending, spendingMethodLabel } from './lib/spending.js?v=ranking-payment-20261119';
-import { mountFinanceAgent } from './finance-agent.js?v=ranking-payment-20261119';
-import { SupabaseInventoryStore, PURCHASE_UNITS, MEASURES, measureSize, MOVE_LABEL, parseQtyInput, recipeAt, recipeCost, menuCostTable, stockStatus, cogsSummary, missingRecipes } from './lib/inventory.js?v=ranking-payment-20261119';
+import { mountReceiptAssistant } from './receipt-assistant.js?v=tax-20261209';
+import { SUPABASE_URL, SUPABASE_KEY, ADMIN_SESSION_KEY } from './config.js?v=tax-20261209';
+import { SupabaseClient, SupabaseOrderReader, readSupabaseOrders, readExpenses, readSettings } from './lib/supabase-order-source.js?v=tax-20261209';
+import { buildOwnerDashboard, monthRange, rangeToIso, rankMenuItems } from './lib/owner-dashboard.js?v=tax-20261209';
+import { SupabaseSettlementStore, ordersForReconcile, previewGrabFile } from './lib/settlement-store.js?v=tax-20261209';
+import { buildReconcileReport } from './lib/reconcile-report.js?v=tax-20261209';
+import { SupabaseShiftStore, shiftPreview, applyStartDate, parseVndInput, MOVE_KIND } from './lib/shift-store.js?v=tax-20261209';
+import { initAssistant, refreshAssistant } from './assistant.js?v=tax-20261209';
+import { TAX_RULES, estimateTax, compareMethods, projectYear, yearProgress } from './lib/tax.js?v=tax-20261209';
+import { readSpendingEntries, summarizeSpending, spendingMethodLabel } from './lib/spending.js?v=tax-20261209';
+import { mountFinanceAgent } from './finance-agent.js?v=tax-20261209';
+import { SupabaseInventoryStore, PURCHASE_UNITS, MEASURES, measureSize, MOVE_LABEL, parseQtyInput, recipeAt, recipeCost, menuCostTable, stockStatus, cogsSummary, missingRecipes } from './lib/inventory.js?v=tax-20261209';
 
 const OWN_KEY = 'the-khe-ops-session';
 const $ = (id) => document.getElementById(id);
@@ -163,6 +164,7 @@ async function load() {
     loadInventory();
     loadLedger();
     loadSpending();
+    loadTax(Number(settings?.grab_fee_rate ?? 0));
   } catch (err) {
     if (/đăng nhập/i.test(err.message)) return showLogin(err.message);
     $('status').textContent = `Không đọc được số: ${err.message}. Bấm Tải lại để thử lại.`;
@@ -238,6 +240,18 @@ $('days').addEventListener('click', (e) => { const b = e.target.closest('.bar');
 $('days').addEventListener('mouseover', (e) => { const b = e.target.closest('.bar'); if (b) showDay(Number(b.dataset.i)); });
 $('days').addEventListener('focusin', (e) => { const b = e.target.closest('.bar'); if (b) showDay(Number(b.dataset.i)); });
 
+// Một câu tiếng Việt thường đọc là hiểu kỳ này lời hay lỗ.
+function plainSentence(d) {
+  const k = d.kpi, label = quick === 'today' ? 'Hôm nay' : quick === '7d' ? '7 ngày qua' : `Tháng ${$('month').value.slice(5, 7)}/${$('month').value.slice(0, 4)}`;
+  if (!k.orders) return `${label}: chưa có đơn hoàn tất.`;
+  const parts = ['nguyên liệu'];
+  if (k.grabFeeEstimate) parts.push('phí Grab');
+  if (k.expenses) parts.push(`${vnd(k.expenses)} chi phí`);
+  const verdict = k.netProfit >= 0 ? `quán <b class="up">lãi ${vnd(k.netProfit)}</b>` : `quán <b class="down">đang lỗ ${vnd(-k.netProfit)}</b>`;
+  const tail = k.expenses ? '' : ' Chưa nhập chi phí (mặt bằng, lương, điện nước) nên số lãi còn cao hơn thực tế.';
+  return `${label}: bán được <b>${vnd(k.revenue)}</b> từ ${k.orders} đơn. Trừ ${parts.join(', ')}, ${verdict}.${tail}`;
+}
+
 function render(d, settings) {
   $('login').hidden = true;
   $('app').hidden = false;
@@ -246,18 +260,25 @@ function render(d, settings) {
   const cmp = d.previousRange.partial ? `cùng ${d.days.length} ngày kỳ trước` : 'kỳ trước';
   $('meta').textContent = `${spanText(d.range.from, d.range.to)} · so với ${spanText(d.previousRange.from, d.previousRange.to)} · đọc lúc ${fmtTime(d.syncedAt)} · đơn mới nhất ${fmtTime(d.lastOrderAt)}`;
   $('meta').title = settings?.shop_name || 'THE KHE';
-  $('warnings').innerHTML = d.warnings.map((w) => `<div class="warn ${d.sourceStatus !== 'ok' && w.startsWith('Nguồn') ? 'bad' : ''}">${esc(w)}</div>`).join('');
+  const bad = d.warnings.filter((w) => d.sourceStatus !== 'ok' && w.startsWith('Nguồn'));
+  const notes = d.warnings.filter((w) => !bad.includes(w));
+  $('warnBad').innerHTML = bad.map((w) => `<div class="warn bad">${esc(w)}</div>`).join('');
+  $('warnBox').hidden = !notes.length;
+  $('warnSummary').textContent = `${notes.length} lưu ý về độ chính xác của số`;
+  $('warnings').innerHTML = notes.map((w) => `<div class="warn">${esc(w)}</div>`).join('');
   const k = d.kpi;
   const est = (on) => (on ? '<span class="tag">ước tính</span>' : '');
+  $('plainSentence').innerHTML = plainSentence(d);
   const hero = [
-    ['Doanh thu ghi nhận', vnd(k.revenue), delta(d.change.revenue, cmp)],
-    ['Lãi gộp (sau giá vốn)', vnd(k.grossProfit), delta(d.change.grossProfit, cmp)],
-    [`Lãi ròng quản trị${est(!d.complete || d.estimated)}`, vnd(k.netProfit), d.complete ? '<span class="muted small">sau chi phí</span>' : '<span class="muted small">chi phí kỳ chưa nhập đủ</span>'],
-    ['Số đơn hoàn tất', k.orders, delta(d.change.orders, cmp)],
+    ['Bán được', vnd(k.revenue), `<span class="muted small">${k.orders} đơn</span> ${delta(d.change.revenue, cmp)}`],
+    [`Lãi sau nguyên liệu${k.grabRevenue > 0 ? ' & phí Grab' : ''}${est(k.grabRevenue > 0)}`, vnd(k.contribution), '<span class="muted small">chưa trừ mặt bằng, lương, điện nước</span>'],
+    [`Còn lãi thật${est(!d.complete || d.estimated)}`, `<span class="${k.netProfit < 0 ? 'down' : ''}">${vnd(k.netProfit)}</span>`, d.complete ? `<span class="muted small">sau ${vnd(k.expenses)} chi phí</span>` : '<span class="muted small">chưa nhập chi phí kỳ này</span>'],
+    ['Thuế nên để dành', `<span id="taxHeroValue">…</span>`, '<a href="#thue" class="small">Xem chi tiết thuế →</a>'],
   ];
   const minor = [
+    ['Số đơn hoàn tất', k.orders, delta(d.change.orders, cmp)],
+    ['Lãi gộp (sau giá vốn)', vnd(k.grossProfit), delta(d.change.grossProfit, cmp)],
     ['Giá trị TB/đơn', vnd(k.avgTicket), delta(d.change.avgTicket, cmp)],
-    [`Lãi đóng góp${est(k.grabRevenue > 0)}`, vnd(k.contribution), '<span class="muted small">sau phí Grab</span>'],
     ['Chi phí đã nhập', vnd(k.expenses), ''],
     ['Tiền về tại quầy', vnd(k.cashIn.cash + k.cashIn.transfer), `<span class="muted small">TM ${vnd(k.cashIn.cash)} · CK ${vnd(k.cashIn.transfer)}</span>`],
     [`Grab còn phải trả${est(k.grabRevenue > 0)}`, vnd(k.grabReceivableEstimate), ''],
@@ -298,6 +319,93 @@ function render(d, settings) {
     ? table([['Nhóm'], ['Số khoản', 1], ['Tổng', 1]], d.expenseByCategory.map((e) => [esc(e.category), e.count, vnd(e.amount)]))
     : '<p class="muted">Chưa có khoản chi nào trong kỳ. Nhập chi phí ở app tài chính để lãi ròng đầy đủ.</p>';
 }
+
+// ===== Thuế hộ kinh doanh: ước tính theo doanh thu cả năm =====
+const TAX_PREF = 'the-khe-ops-tax';
+const taxPref = () => { try { return JSON.parse(localStorage.getItem(TAX_PREF)) || {}; } catch { return {}; } };
+let taxData = null;
+const TIER_LABEL = { exempt: 'Chưa phải nộp', mid: 'Bậc trên 1 tỷ - 3 tỷ', high: 'Bậc 3 - 50 tỷ', top: 'Trên 50 tỷ' };
+const million = (n) => { const f = (x) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(x); return Math.abs(n) >= 1e9 ? `${f(n / 1e9)} tỷ` : `${f(n / 1e6)} triệu`; };
+
+async function loadTax(grabFeeRate) {
+  const t = today(), year = Number(t.slice(0, 4));
+  const range = { from: `${year}-01-01`, to: addDays(t, 1) };
+  $('taxStatus').textContent = 'Đang cộng doanh thu từ đầu năm...';
+  try {
+    const [src, expenses, lines] = await Promise.all([
+      readSupabaseOrders(new SupabaseOrderReader(client, rangeToIso(range))),
+      readExpenses(client, { fromDate: range.from, toDate: range.to }),
+      client.select('ops_settlement_lines', `select=period,tax_withheld&period=gte.${year}-01&period=lte.${year}-12`).catch(() => []),
+    ]);
+    const done = src.orders.filter((o) => o.status === 'completed' && o.businessDate >= range.from);
+    const quarters = [1, 2, 3, 4].map((q) => ({ q, revenue: 0, cost: 0, grabFee: 0, expenses: 0 }));
+    for (const o of done) {
+      const Q = quarters[Math.floor((Number(o.businessDate.slice(5, 7)) - 1) / 3)];
+      Q.revenue += o.netRevenue; Q.cost += o.costOfGoods;
+      if (o.channel === 'grab') Q.grabFee += Math.round(o.netRevenue * grabFeeRate / 100);
+    }
+    for (const e of expenses) quarters[Math.floor((Number(e.expense_date.slice(5, 7)) - 1) / 3)].expenses += Number(e.amount) || 0;
+    taxData = { year, today: t, quarters, complete: src.status === 'ok',
+      withheld: (lines || []).reduce((s, l) => s + (Number(l.tax_withheld) || 0), 0) };
+    $('taxStatus').textContent = src.status === 'ok' ? '' : `Nguồn đơn lỗi (${src.error}), số thuế chưa đủ.`;
+    renderTax();
+  } catch (err) {
+    $('taxStatus').textContent = `Chưa tính được thuế: ${err.message}`;
+    if ($('taxHeroValue')) $('taxHeroValue').textContent = 'Chưa tính được';
+  }
+}
+
+function renderTax() {
+  if (!taxData) return;
+  const pref = taxPref();
+  $('taxMethod').value = pref.method || 'revenue';
+  $('taxBasis').value = pref.basis || 'projected';
+  const { year, quarters, withheld } = taxData;
+  const sumQ = (f) => quarters.reduce((s, q) => s + f(q), 0);
+  const ytd = { revenue: sumQ((q) => q.revenue), expenses: sumQ((q) => q.cost + q.grabFee + q.expenses) };
+  const prog = yearProgress(year, taxData.today);
+  const projected = projectYear({ revenueYtd: ytd.revenue, expensesYtd: ytd.expenses }, prog);
+  const basis = $('taxBasis').value === 'ytd' ? ytd : projected;
+  const tax = estimateTax({ revenue: basis.revenue, expenses: basis.expenses, pitMethod: $('taxMethod').value, withheld });
+  const cmpM = compareMethods({ revenue: basis.revenue, expenses: basis.expenses });
+  // Phần thuế ứng với số đã bán tới hôm nay: để dành ngay bây giờ.
+  const share = basis.revenue ? ytd.revenue / basis.revenue : 0;
+  const reserveNow = Math.max(0, Math.round(tax.total * share) - withheld);
+
+  $('taxYear').textContent = year;
+  $('taxTier').textContent = TIER_LABEL[tax.tier];
+  $('taxMethod').closest('label').hidden = tax.tier !== 'mid';
+  const basisText = $('taxBasis').value === 'ytd' ? `Tới hôm nay quán bán được ${million(ytd.revenue)}` : `Tới hôm nay quán bán được ${million(ytd.revenue)}; giữ tốc độ này thì cả năm khoảng ${million(projected.revenue)}`;
+  $('taxSentence').innerHTML = tax.tier === 'exempt'
+    ? `${esc(basisText)}. Dưới ${million(TAX_RULES.exemptThreshold)}/năm nên <b class="up">chưa phải nộp thuế GTGT và thuế thu nhập</b>. Còn cách ngưỡng ${million(tax.headroom)}.`
+    : `${esc(basisText)}, vượt ${million(TAX_RULES.exemptThreshold)} nên phải nộp thuế. Cả năm khoảng <b>${vnd(tax.total)}</b>; phần ứng với số đã bán, chị nên để dành <b>${vnd(reserveNow)}</b> ngay.`;
+  const card = (l, v, s = '') => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<span class="muted small">${s}</span>` : ''}</div>`;
+  $('taxBig').innerHTML = [
+    card('Nên để dành tới hôm nay', vnd(reserveNow), withheld ? `đã trừ ${vnd(withheld)} Grab nộp thay` : 'cho số đã bán từ đầu năm'),
+    card('Thuế GTGT cả năm', vnd(tax.vat), tax.vat ? `${TAX_RULES.vatRate}% × doanh thu` : 'chưa phải nộp'),
+    card('Thuế thu nhập cá nhân cả năm', vnd(tax.pit), !tax.pit ? (tax.tier === 'exempt' ? 'chưa phải nộp' : 'lãi âm, chưa phát sinh') : tax.method === 'revenue' ? `${TAX_RULES.pitRevenueRate}% × phần vượt ${million(TAX_RULES.exemptThreshold)}` : `${TAX_RULES.pitIncomeRates[tax.tier]}% × lãi`),
+    card('Doanh thu tính thuế', vnd(basis.revenue), $('taxBasis').value === 'ytd' ? 'đã bán tới hôm nay' : 'ước cả năm'),
+  ].join('');
+  $('taxMethodHint').textContent = tax.tier !== 'mid' ? '' : cmpM.cheaper === $('taxMethod').value
+    ? 'Cách đang chọn đang có lợi hơn với số hiện tại.'
+    : `Cách "${cmpM.cheaper === 'income' ? 'theo lãi' : 'theo % doanh thu'}" thấp hơn ${vnd(Math.abs(cmpM.byIncome.pit - cmpM.byRevenue.pit))} nhưng cần sổ sách và hóa đơn chi phí đầy đủ; hỏi kế toán trước khi đổi.`;
+
+  $('taxQuarters').innerHTML = table([['Quý'], ['Doanh thu', 1], ['Thuế tạm tính', 1], ['Hạn nộp', 1]], quarters.map((q) => [
+    `Q${q.q}`, vnd(q.revenue), vnd(basis.revenue ? Math.round(tax.total * q.revenue / basis.revenue) : 0), tax.tier === 'exempt' ? (q.q <= 2 ? `Báo doanh thu 31/07/${year}` : `Báo doanh thu 31/01/${year + 1}`) : QUARTER_DUE[q.q](year)]));
+  $('taxRules').innerHTML = `<ol class="tax-steps">
+    <li>Doanh thu cả năm từ ${million(TAX_RULES.exemptThreshold)} trở xuống: không nộp thuế GTGT và thuế thu nhập cá nhân.</li>
+    <li>Trên ${million(TAX_RULES.exemptThreshold)} đến ${million(TAX_RULES.midCap)}: GTGT ${TAX_RULES.vatRate}% trên toàn bộ doanh thu; thuế thu nhập chọn ${TAX_RULES.pitRevenueRate}% × (doanh thu - ${million(TAX_RULES.exemptThreshold)}) hoặc ${TAX_RULES.pitIncomeRates.mid}% × (doanh thu - chi phí).</li>
+    <li>Trên ${million(TAX_RULES.midCap)}: thuế thu nhập ${TAX_RULES.pitIncomeRates.high}% × (doanh thu - chi phí), trên 50 tỷ là ${TAX_RULES.pitIncomeRates.top}%.</li>
+    <li>Đơn GrabFood: Grab đã khấu trừ, nộp thay thuế trên từng đơn; phần này được trừ khi quyết toán. Nhập file đối soát Grab ở mục Đối soát để trừ ra (hiện đã ghi nhận ${vnd(withheld)}).</li>
+    ${TAX_RULES.notes.map((n) => `<li>${n}</li>`).join('')}
+  </ol>${TAX_RULES.sources.length ? `<p class="muted small">Nguồn: ${TAX_RULES.sources.map((x) => `<a href="${x.url}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join(' · ')}</p>` : ''}`;
+  if ($('taxHeroValue')) $('taxHeroValue').textContent = tax.tier === 'exempt' ? 'Chưa phải nộp' : vnd(reserveNow);
+}
+const QUARTER_DUE = TAX_RULES.quarterDue;
+for (const id of ['taxMethod', 'taxBasis']) $(id).addEventListener('change', () => {
+  localStorage.setItem(TAX_PREF, JSON.stringify({ method: $('taxMethod').value, basis: $('taxBasis').value }));
+  renderTax();
+});
 
 // ===== Ticket 3: sổ đối soát Grab và chốt kỳ (ghi qua RPC ops_*) =====
 const FIELD = {

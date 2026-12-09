@@ -228,3 +228,18 @@ button.add{margin-top:2px}
 .fields>label.check{white-space:nowrap}
 
 .ranking-control{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ranking-control select{max-width:100%;flex:1;min-width:0}select:focus-visible{outline:3px solid #d9a066;outline-offset:2px}
+/* Tóm tắt dễ đọc + thuế (12/2026) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.plain-summary .plain-sentence{font-size:17px;line-height:1.55;margin:0 0 14px}
+.plain-summary .kpis.hero{margin-bottom:6px}
+.warn-box{margin-top:8px}.warn-box summary{font-size:14px}.warn-box .warn{margin-top:6px}
+#moreKpis>summary{margin:0;font-weight:600}#moreKpis .kpis{margin-top:12px}.fnb-metrics h3{margin:14px 0 4px;font-size:16px}
+.tax-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+.tax-big .kpi .v{font-size:24px}
+.tax-steps{margin:8px 0 0;padding-left:20px;line-height:1.6}.tax-steps li{margin:4px 0}
+.tax-form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:10px}
+.tax-form label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.tax-note{background:#fbf6ec;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+.kpi a{color:var(--brand,#3f6b34);font-weight:600}
+.tax-form select{max-width:100%}
+@media (max-width:640px){.tax-big{grid-template-columns:1fr 1fr}.tax-big .kpi .v{font-size:19px}.plain-summary .plain-sentence{font-size:16px}}

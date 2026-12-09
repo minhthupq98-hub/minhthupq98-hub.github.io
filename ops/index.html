@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>THE KHE · Màn chủ quán</title>
-<link rel="stylesheet" href="./style.css?v=ranking-payment-20261119">
+<link rel="stylesheet" href="./style.css?v=tax-20261209">
 <link rel="stylesheet" href="./cozy.css?v=cozy-20261120">
 <meta name="theme-color" content="#f6eee3">
 </head>
@@ -35,6 +35,7 @@
     <nav id="sidenav" class="sidenav" aria-label="Danh mục">
       <ul>
       <li><a href="#tong-quan" data-nav="tong-quan"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Tổng quan</span><span class="nb" id="nb-tong-quan"></span></a></li>
+      <li><a href="#thue" data-nav="thue"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l6-6"/><circle cx="9.5" cy="8.5" r="1.5"/><circle cx="14.5" cy="13.5" r="1.5"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2z"/></svg><span>Thuế</span><span class="nb" id="nb-thue"></span></a></li>
       <li><a href="#ca" data-nav="ca"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3"/></svg><span>Ca & tiền mặt</span><span class="nb" id="nb-ca"></span></a></li>
       <li><a href="#nhap-kho" data-nav="nhap-kho"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg><span>Nhập hàng & chi (AI)</span><span class="nb" id="nb-nhap-kho"></span></a></li>
       <li><a href="#kho" data-nav="kho"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Kho & giá vốn</span><span class="nb" id="nb-kho"></span></a></li>
@@ -62,10 +63,17 @@
 
     <section class="view" data-view="tong-quan" aria-labelledby="h-tong-quan">
     <h1 id="h-tong-quan" class="vtitle" tabindex="-1">Tổng quan</h1>
-    <div id="warnings"></div>
-    <div id="kpis" class="kpis hero"></div>
-    <div id="kpis2" class="kpis minor"></div>
-    <section class="card fnb-metrics"><h2>Hiệu quả kinh doanh F&amp;B</h2><p class="muted small">Theo kỳ đang chọn. Tỷ lệ giá vốn dùng giá vốn lưu trong đơn; lãi ròng tạm tính theo chi phí đã nhập.</p><div id="fnbKpis" class="kpis"></div></section>
+    <section class="card plain-summary" aria-labelledby="h-plain">
+      <h2 id="h-plain" class="sr-only">Tóm tắt kỳ đang chọn</h2>
+      <p id="plainSentence" class="plain-sentence"></p>
+      <div id="kpis" class="kpis hero"></div>
+      <div id="warnBad"></div>
+      <details id="warnBox" class="warn-box" hidden><summary id="warnSummary"></summary><div id="warnings"></div></details>
+    </section>
+    <section class="card"><details id="moreKpis"><summary>Xem thêm chỉ số (tiền về quầy, Grab, tỷ lệ giá vốn...)</summary>
+      <div id="kpis2" class="kpis minor"></div>
+      <div class="fnb-metrics"><h3>Hiệu quả kinh doanh F&amp;B</h3><p class="muted small">Tỷ lệ giá vốn dùng giá vốn lưu trong đơn; lãi ròng tạm tính theo chi phí đã nhập.</p><div id="fnbKpis" class="kpis"></div></div>
+    </details></section>
     <div class="grid2">
       <section class="card"><h2>Doanh thu theo ngày</h2><p id="dayReadout" class="readout" aria-live="polite"></p><div id="days" class="chart"></div></section>
       <section class="card"><h2>Hiệu quả theo kênh</h2><p class="muted small">Sau giảm giá và giá vốn; phí Grab ước tính theo cài đặt. Chưa trừ chi phí vận hành.</p><div id="channels"></div></section>
@@ -76,12 +84,31 @@
       <section class="card"><h2>Món mang lãi ít nhất</h2><p class="muted small">Xếp theo tổng lãi, không phải theo biên %. Xem cùng số lượng bán và định lượng trước khi đổi giá.</p><div id="lowItems"></div></section>
     </div>
     <section class="card"><details><summary>Hiệu quả tất cả món: lãi mỗi phần, tỷ lệ giá vốn và biên lãi</summary><p class="muted small">Theo giá món lưu trong đơn. Món thiếu giá vốn chưa có biên %, không coi là lãi 100%.</p><div id="menuMetrics"></div></details></section>
-    <section class="card"><h2>Số liệu cần bổ sung khi vận hành</h2><p class="muted small">Nhập đủ lương, mặt bằng và chi phí vận hành để đọc biên lãi ròng. Cần phân loại chi phí cố định/biến đổi và giờ công trước khi tính hòa vốn, chi phí nhân sự hay năng suất ca. Tồn kho, hao hụt và lệch kiểm kê xem ở mục Kho &amp; giá vốn.</p></section>
     </section>
 
     <section class="view" data-view="tro-ly" aria-labelledby="h-tro-ly" hidden>
       <h1 id="h-tro-ly" class="vtitle" tabindex="-1">Trợ lý quản lý</h1>
       <section class="card finance-welcome"><h2>Một trợ lý cho toàn bộ admin</h2><p>Hỏi trực tiếp về tình hình tài chính của quán, món bán và biên lãi, thu chi, ca tiền mặt, kho, công thức, đối soát Grab và chốt kỳ.</p><button id="openFinanceAgent" type="button">Mở trợ lý quản lý</button><p class="muted small">Ví dụ: “Tháng này lãi thế nào?”, “Món nào nên xem lại giá?”, “Chi tiền điện hôm nay 300.000đ”. AI đọc số thật và lập nháp khoản chi; bạn soát rồi bấm Ghi. Quét hóa đơn và nhập công thức vẫn ở mục Nhập kho.</p></section>
+    </section>
+
+    <section class="view" data-view="thue" aria-labelledby="h-thue" hidden>
+    <h1 id="h-thue" class="vtitle" tabindex="-1">Thuế cần nộp</h1>
+    <section class="card">
+      <h2>Năm <span id="taxYear"></span> <span id="taxTier" class="pill"></span></h2>
+      <p id="taxSentence" class="plain-sentence"></p>
+      <div id="taxBig" class="tax-big"></div>
+      <div class="tax-form">
+        <label for="taxMethod">Cách tính thuế thu nhập cá nhân
+          <select id="taxMethod"><option value="revenue">Theo % doanh thu (đơn giản)</option><option value="income">Theo lãi: (doanh thu - chi phí) × %</option></select></label>
+        <label for="taxBasis">Tính theo
+          <select id="taxBasis"><option value="projected">Ước cả năm theo tốc độ bán hiện tại</option><option value="ytd">Chỉ số đã bán tới hôm nay</option></select></label>
+      </div>
+      <p id="taxMethodHint" class="muted small"></p>
+      <p id="taxStatus" class="muted small" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card"><h2>Theo từng quý</h2><p class="muted small">Doanh thu thật từng quý và số thuế tạm chia theo tỷ lệ doanh thu. Số chốt cuối năm theo tổng cả năm.</p><div id="taxQuarters"></div></section>
+    <section class="card"><h2>Cách tính và lịch nộp</h2><div id="taxRules"></div>
+      <p class="tax-note">Đây là số ước tính để chị để dành tiền, không thay tờ khai. Trước khi nộp, nhờ kế toán hoặc chi cục thuế xác nhận. Doanh thu lấy từ đơn hoàn tất trong app Order (gồm đơn Grab theo giá bán); chi phí gồm giá vốn trong đơn, phí Grab ước tính và chi phí đã nhập.</p></section>
     </section>
 
     <section class="view" data-view="ca" aria-labelledby="h-ca" hidden>
@@ -257,7 +284,7 @@
   </section>
   <p id="status" class="muted center" role="status"></p>
 </main>
-<script type="module" src="./app.js?v=ranking-payment-20261119"></script>
+<script type="module" src="./app.js?v=tax-20261209"></script>
 <script defer src="./cozy.js?v=cozy-20261120"></script>
 </body>
 </html>
